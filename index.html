@@ -373,15 +373,16 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
           <article class="card reveal" id="loop">
             <div class="k">AI engineering · 2026</div>
             <h3>The Unattended Build Loop</h3>
-            <p>Hand an AI a written brief and get back a pull request, with nobody at the keyboard in between. I approve at both ends: merging the brief starts the build, and merging the result accepts it.</p>
+            <p>Hand an AI a written brief and get back a pull request, or several versions to choose from, with nobody at the keyboard in between. I approve at both ends: merging the brief starts the build, and picking and merging the result accepts it.</p>
             <figure class="flow" id="loopflow">
-              <svg id="loopsvg" role="img" aria-labelledby="looptitle"><title id="looptitle">Flow of the build loop: I write a brief and approve it by merging it; an isolated build machine checks it against the brief standard and sends a failing brief back; Claude builds it in a container; a runner hands the work back as a branch; Codex reviews it for bugs and security; it ends in a pull request that I review and merge.</title></svg>
+              <svg id="loopsvg" role="img" aria-labelledby="looptitle"><title id="looptitle">Flow of the build loop: I write a brief and approve it by merging it; an isolated build machine checks it against the brief standard and sends a failing brief back; Claude or Codex builds it in a container, possibly as several versions; a runner hands the work back as a branch; the other model reviews it for bugs and security; each version ends in a pull request; I choose one by comment, or send it back for another round with feedback, and merge it.</title></svg>
               <figcaption id="loopcap"></figcaption>
             </figure>
             <ul>
               <li>The AI builder runs in a locked-down container holding only a copy of the code: no keys, no passwords and no way to push. A separate runner brings the work back without running anything the AI wrote.</li>
               <li>Briefs have a required minimum (goal, spec, tests, deliverables) that is checked before anything is built, and a brief that looks like it holds private details is refused.</li>
-              <li>A model from another company reviews every build for bugs and security, walled off in its own container with no tools at all. Reviews advise; I decide.</li>
+              <li>Two AI models from different companies take turns: whichever didn't build the change reviews it for bugs and security, walled off in its own container with no tools at all. Reviews advise; I decide.</li>
+              <li>A brief can ask for several versions. Claude compares them without knowing who built which, I pick by comment, and I can send one back for another round with feedback. Anything visual comes back with screenshots, taken with the network cut off.</li>
               <li>The build machine is isolated from the rest of the house and only reaches out; nothing connects to it.</li>
             </ul>
             <ul class="chips"><li>Claude Code</li><li>OpenAI Codex</li><li>Podman</li><li>GitHub Apps</li><li>Python</li></ul>
@@ -749,32 +750,38 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
                 p: "Merging the brief's pull request is the approval. Only briefs I have merged are ever built." },
       check:  { t: "Checks",       s: "meets the standard?",
                 p: "A small service on an isolated build machine picks approved briefs up on its own. It refuses any brief that is missing a required section or looks like it holds private details." },
-      build:  { t: "Builder",      s: "Claude · sandboxed",
-                p: "Claude Code builds the brief unattended, inside a container that holds nothing but a copy of the code: no keys, no passwords, no way to push." },
+      build:  { t: "Builder",      s: "Claude or Codex",
+                p: "Claude Code or OpenAI's Codex builds the brief unattended, inside a container that holds nothing but a copy of the code: no keys, no passwords, no way to push. A brief can ask for several versions, built separately." },
       ship:   { t: "Hand-back",    s: "runner pushes it",
                 p: "The runner, not the AI, brings the work back. It reads the commits without running anything the AI wrote, then pushes one build branch with the full run log." },
-      review: { t: "Reviews",      s: "Codex · two reviews",
-                p: "OpenAI's Codex reviews the change twice, once for bugs and once for security, in its own walled-off container with every tool switched off." },
-      pr:     { t: "Pull request", s: "me · review & merge",
-                p: "Every build ends as a pull request with the builder's results and both reviews. I review it and merge it myself." },
+      review: { t: "Reviews",      s: "the other model",
+                p: "The model that didn't build it reviews the change twice, once for bugs and once for security, in its own walled-off container with every tool switched off." },
+      pr:     { t: "Pull request", s: "one per version",
+                p: "Each version ends as a pull request with the builder's results, both reviews and, for anything visual, screenshots taken with the network cut off." },
+      choose: { t: "Choose",       s: "me · pick by comment",
+                p: "Claude compares the versions without knowing who built which, and suggests one. I pick by comment and merge it myself." },
     },
     RBACK: {
       "check>brief": { t: "Refused", p: "A brief below the standard is never built. It goes back with the reason, to be fixed and approved again." },
+      "choose>build": { t: "Another round", p: "Picking a version with feedback starts a new round of versions from it, up to three rounds, until one is right." },
     },
     LAYOUTS: {
-      wide: { vb: [760, 238], w: 150,
-        at: { brief: [28, 60], merge: [213, 60], check: [398, 60], build: [583, 60], ship: [583, 148], review: [398, 148], pr: [213, 148] },
-        back: { "check>brief": "M473,60 C473,20 103,20 103,60" },
-        labels: [["refused, fix the brief", 288, 20]] },
-      tall: { vb: [300, 470], w: 232,
-        at: { brief: [16, 14], merge: [16, 80], check: [16, 146], build: [16, 212], ship: [16, 278], review: [16, 344], pr: [16, 410] },
-        back: { "check>brief": "M248,170 H266 Q276,170 276,160 V48 Q276,38 266,38 H248" },
+      wide: { vb: [760, 262], w: 150,
+        at: { brief: [28, 60], merge: [213, 60], check: [398, 60], build: [583, 60], ship: [583, 148], review: [398, 148], pr: [213, 148], choose: [28, 148] },
+        back: { "check>brief": "M473,60 C473,20 103,20 103,60",
+                "choose>build": "M103,196 V220 Q103,228 111,228 H742 Q750,228 750,220 V92 Q750,84 742,84 H733" },
+        labels: [["refused, fix the brief", 288, 20], ["another round, with feedback", 426, 250]] },
+      tall: { vb: [300, 536], w: 232,
+        at: { brief: [16, 14], merge: [16, 80], check: [16, 146], build: [16, 212], ship: [16, 278], review: [16, 344], pr: [16, 410], choose: [16, 476] },
+        back: { "check>brief": "M248,170 H266 Q276,170 276,160 V48 Q276,38 266,38 H248",
+                "choose>build": "M248,500 H266 Q276,500 276,490 V246 Q276,236 266,236 H248" },
         labels: [] },
     },
-    ORDER: ["brief", "merge", "check", "build", "ship", "review", "pr"],
+    ORDER: ["brief", "merge", "check", "build", "ship", "review", "pr", "choose"],
     SEQ: ["brief>merge", "merge>check", "check>brief", "brief>merge", "merge>check", "check>build",
-          "build>ship", "ship>review", "review>pr"],
-    calmText: "Each stage hands the work on; a brief that fails the checks goes back to be fixed. Tap a stage for details.",
+          "build>ship", "ship>review", "review>pr", "pr>choose", "choose>build",
+          "build>ship", "ship>review", "review>pr", "pr>choose"],
+    calmText: "Each stage hands the work on; a brief that fails the checks goes back to be fixed, and a version can go back for another round. Tap a stage for details.",
   });
 })();
 </script>
