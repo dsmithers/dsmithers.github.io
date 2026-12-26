@@ -370,6 +370,22 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
             </ul>
             <ul class="chips"><li>Claude Code</li><li>OpenAI Codex</li><li>Ollama</li><li>OpenSpec</li><li>Multi-agent workflows</li></ul>
           </article>
+          <article class="card reveal" id="loop">
+            <div class="k">AI engineering · 2026</div>
+            <h3>The Unattended Build Loop</h3>
+            <p>Hand an AI a written brief and get back a pull request, with nobody at the keyboard in between. I approve at both ends: merging the brief starts the build, and merging the result accepts it.</p>
+            <figure class="flow" id="loopflow">
+              <svg id="loopsvg" role="img" aria-labelledby="looptitle"><title id="looptitle">Flow of the build loop: I write a brief and approve it by merging it; an isolated build machine checks it against the brief standard and sends a failing brief back; Claude builds it in a container; a runner hands the work back as a branch; Codex reviews it for bugs and security; it ends in a pull request that I review and merge.</title></svg>
+              <figcaption id="loopcap"></figcaption>
+            </figure>
+            <ul>
+              <li>The AI builder runs in a locked-down container holding only a copy of the code: no keys, no passwords and no way to push. A separate runner brings the work back without running anything the AI wrote.</li>
+              <li>Briefs have a required minimum (goal, spec, tests, deliverables) that is checked before anything is built, and a brief that looks like it holds private details is refused.</li>
+              <li>A model from another company reviews every build for bugs and security, walled off in its own container with no tools at all. Reviews advise; I decide.</li>
+              <li>The build machine is isolated from the rest of the house and only reaches out; nothing connects to it.</li>
+            </ul>
+            <ul class="chips"><li>Claude Code</li><li>OpenAI Codex</li><li>Podman</li><li>GitHub Apps</li><li>Python</li></ul>
+          </article>
         </div>
       </div>
     </div>
@@ -592,46 +608,11 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
   scenario("all");
   if (!calm) requestAnimationFrame(tick);
 
-  /* coding relay flow: a baton moves through the stages; dashed lines send work back */
-  const rsvg = $("#relaysvg"), rcap = $("#relaycap"), rfig = $("#relayflow");
-  const RN = {
-    plan:   { t: "Planner",      s: "Claude · writes spec",
-              p: "Reads the code and writes the change as a spec: what changes, the scenarios it must pass, and the tasks, each with how it will be checked." },
-    check:  { t: "Plan check",   s: "local model, at home",
-              p: "An open-weights model running at home critiques the plan. Plans can describe the house, so they never leave it." },
-    go:     { t: "Go-ahead",     s: "me · reads the spec",
-              p: "The spec is committed to the repository first, so I read it myself. Nothing is built until I say go." },
-    code:   { t: "Coder",        s: "Claude · edits code",
-              p: "The only role allowed to change code. It follows the plan exactly, writes the tests, and ticks a task only when its check has passed." },
-    tests:  { t: "Tests",        s: "must all pass",
-              p: "The tests run on their own. A failure isn't patched on the spot: it goes back to the planner as a finding." },
-    review: { t: "Reviews",      s: "Claude & Codex",
-              p: "Four reviews of the whole change: Claude and OpenAI's Codex, each once for bugs and once for security. Codex runs in a sandbox, walled off from everything else." },
-    pr:     { t: "Pull request", s: "me · review & merge",
-              p: "The relay ends with a pull request. I review it and merge it myself." },
-  };
-  const RBACK = {
-    "check>plan":  { t: "Critique", p: "The plan check's critique goes back to the planner, who revises the plan." },
-    "review>plan": { t: "Findings", p: "Accepted findings go back to the planner as an amendment, and the change goes round again: two laps at most, unless I approve another." },
-  };
-  /* two hand-placed layouts: a snake of 4 + 3 when wide, one column on a phone */
-  const LAYOUTS = {
-    wide: { vb: [760, 238], w: 150,
-      at: { plan: [28, 60], check: [213, 60], go: [398, 60], code: [583, 60], tests: [583, 148], review: [398, 148], pr: [213, 148] },
-      back: { "check>plan": "M288,60 C288,24 103,24 103,60",
-              "review>plan": "M473,196 V214 Q473,224 463,224 H22 Q12,224 12,214 V94 Q12,84 22,84 H28" },
-      labels: [["critique, then revise", 195.5, 22], ["findings go back to the planner", 210, 216]] },
-    tall: { vb: [300, 470], w: 232,
-      at: { plan: [16, 14], check: [16, 80], go: [16, 146], code: [16, 212], tests: [16, 278], review: [16, 344], pr: [16, 410] },
-      back: { "check>plan": "M248,104 H258 Q266,104 266,96 V54 Q266,46 258,46 H248",
-              "review>plan": "M248,368 H274 Q284,368 284,358 V40 Q284,30 274,30 H248" },
-      labels: [] },
-  };
-  const ORDER = ["plan", "check", "go", "code", "tests", "review", "pr"];
-  const SEQ = ["plan>check", "check>plan", "plan>check", "check>go", "go>code", "code>tests", "tests>review", "review>plan",
-               "plan>check", "check>go", "go>code", "code>tests", "tests>review", "review>pr"];
+  /* flow diagrams (the coding relay, the build loop): a baton moves through the stages;
+     dashed lines send work back. Each flow passes its stages, layouts and route. */
+  const makeFlow = ({ svg: rsvg, cap: rcap, fig: rfig, RN, RBACK, LAYOUTS, ORDER, SEQ, calmText }) => {
   const RH = 48;
-  let rlay = null, rnodes = {}, redges = {}, baton = null, rstate = { i: 0, phase: "dwell", t: 0, at: "plan" };
+  let rlay = null, rnodes = {}, redges = {}, baton = null, rstate = { i: 0, phase: "dwell", t: 0, at: ORDER[0] };
   const caption = (title, text) => {
     rcap.innerHTML = ""; const b = document.createElement("b"); b.textContent = title;
     rcap.append(b, document.createTextNode(text));
@@ -683,7 +664,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
     rcap.style.minHeight = tallest + "px";
     place(); showNode(rstate.at);
     if (calm) for (const k in rnodes) rnodes[k].classList.remove("hot");
-    if (calm) caption("How it runs", "Each stage hands the work on; dashed lines send it back to the planner. Tap a stage for details.");
+    if (calm) caption("How it runs", calmText);
   };
   const place = () => {
     if (!baton) return;
@@ -699,7 +680,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
     if (st.phase === "dwell") {
       st.t += dt;
       if (st.t < (st.i >= SEQ.length ? DWELL_END : DWELL)) return;
-      if (st.i >= SEQ.length) { rstate = { i: 0, phase: "dwell", t: 0, at: "plan" }; showNode("plan"); return; }
+      if (st.i >= SEQ.length) { rstate = { i: 0, phase: "dwell", t: 0, at: ORDER[0] }; showNode(ORDER[0]); return; }
       st.phase = "move"; st.t = 0;
       const e = SEQ[st.i];
       for (const k in rnodes) rnodes[k].classList.remove("hot");
@@ -717,6 +698,84 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
   addEventListener("resize", drawFlow);
   const flowTick = (now) => { const dt = Math.min(50, now - (flowLast || now)); flowLast = now; if (flowOn) { stepFlow(dt); place(); } requestAnimationFrame(flowTick); };
   if (!calm) requestAnimationFrame(flowTick);
+  };
+
+  makeFlow({
+    svg: $("#relaysvg"), cap: $("#relaycap"), fig: $("#relayflow"),
+    RN: {
+      plan:   { t: "Planner",      s: "Claude · writes spec",
+                p: "Reads the code and writes the change as a spec: what changes, the scenarios it must pass, and the tasks, each with how it will be checked." },
+      check:  { t: "Plan check",   s: "local model, at home",
+                p: "An open-weights model running at home critiques the plan. Plans can describe the house, so they never leave it." },
+      go:     { t: "Go-ahead",     s: "me · reads the spec",
+                p: "The spec is committed to the repository first, so I read it myself. Nothing is built until I say go." },
+      code:   { t: "Coder",        s: "Claude · edits code",
+                p: "The only role allowed to change code. It follows the plan exactly, writes the tests, and ticks a task only when its check has passed." },
+      tests:  { t: "Tests",        s: "must all pass",
+                p: "The tests run on their own. A failure isn't patched on the spot: it goes back to the planner as a finding." },
+      review: { t: "Reviews",      s: "Claude & Codex",
+                p: "Four reviews of the whole change: Claude and OpenAI's Codex, each once for bugs and once for security. Codex runs in a sandbox, walled off from everything else." },
+      pr:     { t: "Pull request", s: "me · review & merge",
+                p: "The relay ends with a pull request. I review it and merge it myself." },
+    },
+    RBACK: {
+      "check>plan":  { t: "Critique", p: "The plan check's critique goes back to the planner, who revises the plan." },
+      "review>plan": { t: "Findings", p: "Accepted findings go back to the planner as an amendment, and the change goes round again: two laps at most, unless I approve another." },
+    },
+    LAYOUTS: {
+      wide: { vb: [760, 238], w: 150,
+        at: { plan: [28, 60], check: [213, 60], go: [398, 60], code: [583, 60], tests: [583, 148], review: [398, 148], pr: [213, 148] },
+        back: { "check>plan": "M288,60 C288,24 103,24 103,60",
+                "review>plan": "M473,196 V214 Q473,224 463,224 H22 Q12,224 12,214 V94 Q12,84 22,84 H28" },
+        labels: [["critique, then revise", 195.5, 22], ["findings go back to the planner", 210, 216]] },
+      tall: { vb: [300, 470], w: 232,
+        at: { plan: [16, 14], check: [16, 80], go: [16, 146], code: [16, 212], tests: [16, 278], review: [16, 344], pr: [16, 410] },
+        back: { "check>plan": "M248,104 H258 Q266,104 266,96 V54 Q266,46 258,46 H248",
+                "review>plan": "M248,368 H274 Q284,368 284,358 V40 Q284,30 274,30 H248" },
+        labels: [] },
+    },
+    ORDER: ["plan", "check", "go", "code", "tests", "review", "pr"],
+    SEQ: ["plan>check", "check>plan", "plan>check", "check>go", "go>code", "code>tests", "tests>review", "review>plan",
+                 "plan>check", "check>go", "go>code", "code>tests", "tests>review", "review>pr"],
+    calmText: "Each stage hands the work on; dashed lines send it back to the planner. Tap a stage for details.",
+  });
+
+  makeFlow({
+    svg: $("#loopsvg"), cap: $("#loopcap"), fig: $("#loopflow"),
+    RN: {
+      brief:  { t: "Brief",        s: "me · writes the spec",
+                p: "Every build starts as a written brief: the goal, the exact behaviour, the tests to run and what to hand back. It is the only thing the builder gets." },
+      merge:  { t: "Approval",     s: "me · merge = go",
+                p: "Merging the brief's pull request is the approval. Only briefs I have merged are ever built." },
+      check:  { t: "Checks",       s: "meets the standard?",
+                p: "A small service on an isolated build machine picks approved briefs up on its own. It refuses any brief that is missing a required section or looks like it holds private details." },
+      build:  { t: "Builder",      s: "Claude · sandboxed",
+                p: "Claude Code builds the brief unattended, inside a container that holds nothing but a copy of the code: no keys, no passwords, no way to push." },
+      ship:   { t: "Hand-back",    s: "runner pushes it",
+                p: "The runner, not the AI, brings the work back. It reads the commits without running anything the AI wrote, then pushes one build branch with the full run log." },
+      review: { t: "Reviews",      s: "Codex · two reviews",
+                p: "OpenAI's Codex reviews the change twice, once for bugs and once for security, in its own walled-off container with every tool switched off." },
+      pr:     { t: "Pull request", s: "me · review & merge",
+                p: "Every build ends as a pull request with the builder's results and both reviews. I review it and merge it myself." },
+    },
+    RBACK: {
+      "check>brief": { t: "Refused", p: "A brief below the standard is never built. It goes back with the reason, to be fixed and approved again." },
+    },
+    LAYOUTS: {
+      wide: { vb: [760, 238], w: 150,
+        at: { brief: [28, 60], merge: [213, 60], check: [398, 60], build: [583, 60], ship: [583, 148], review: [398, 148], pr: [213, 148] },
+        back: { "check>brief": "M473,60 C473,20 103,20 103,60" },
+        labels: [["refused, fix the brief", 288, 20]] },
+      tall: { vb: [300, 470], w: 232,
+        at: { brief: [16, 14], merge: [16, 80], check: [16, 146], build: [16, 212], ship: [16, 278], review: [16, 344], pr: [16, 410] },
+        back: { "check>brief": "M248,170 H266 Q276,170 276,160 V48 Q276,38 266,38 H248" },
+        labels: [] },
+    },
+    ORDER: ["brief", "merge", "check", "build", "ship", "review", "pr"],
+    SEQ: ["brief>merge", "merge>check", "check>brief", "brief>merge", "merge>check", "check>build",
+          "build>ship", "ship>review", "review>pr"],
+    calmText: "Each stage hands the work on; a brief that fails the checks goes back to be fixed. Tap a stage for details.",
+  });
 })();
 </script>
 </body>
